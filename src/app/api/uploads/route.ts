@@ -1,5 +1,9 @@
 import { sql } from "@/lib/db";
 import { uploadFleetFile } from "@/lib/drive";
+import {
+  MAX_UPLOAD_BYTES,
+  contentLengthExceeded,
+} from "@/lib/request-limits";
 import { isSessionUnlocked } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +12,18 @@ export async function POST(request: Request) {
   if (!(await isSessionUnlocked())) {
     return Response.json({ error: "locked" }, { status: 401 });
   }
+
+  const contentLength = request.headers.get("content-length");
+  if (contentLength == null) {
+    return Response.json(
+      { error: "content-length required" },
+      { status: 411 },
+    );
+  }
+  if (contentLengthExceeded(request, MAX_UPLOAD_BYTES)) {
+    return Response.json({ error: "payload too large" }, { status: 413 });
+  }
+
   const form = await request.formData();
   const file = form.get("file");
   const ownerKind = String(form.get("ownerKind") || "");
@@ -18,9 +34,12 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return Response.json({ error: "file too large" }, { status: 413 });
+  }
 
   const uploaded = await uploadFleetFile({
-    fileName: file.name,
+    fileName: file.name.slice(0, 255),
     mimeType: file.type || "application/octet-stream",
   });
 
@@ -32,10 +51,10 @@ export async function POST(request: Request) {
      ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
     [
       id,
-      ownerKind,
-      ownerId,
-      file.name,
-      file.type || "application/octet-stream",
+      ownerKind.slice(0, 64),
+      ownerId.slice(0, 64),
+      file.name.slice(0, 255),
+      (file.type || "application/octet-stream").slice(0, 128),
       uploaded.backend,
       uploaded.localPath ?? null,
       uploaded.driveFileId ?? null,
@@ -46,7 +65,7 @@ export async function POST(request: Request) {
   return Response.json(
     {
       id,
-      fileName: file.name,
+      fileName: file.name.slice(0, 255),
       backend: uploaded.backend,
       localPath: uploaded.localPath,
       driveFileId: uploaded.driveFileId,

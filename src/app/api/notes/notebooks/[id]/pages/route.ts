@@ -1,4 +1,8 @@
 import { addPage, countPages, getNotebook, listPages } from "@/lib/notes";
+import {
+  MAX_NOTES_JSON_BYTES,
+  contentLengthExceeded,
+} from "@/lib/request-limits";
 import { isSessionUnlocked } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -27,9 +31,12 @@ export async function GET(request: Request, ctx: Ctx) {
   );
 }
 
-export async function POST(_request: Request, ctx: Ctx) {
+export async function POST(request: Request, ctx: Ctx) {
   if (!(await isSessionUnlocked())) {
     return Response.json({ error: "locked" }, { status: 401 });
+  }
+  if (contentLengthExceeded(request, MAX_NOTES_JSON_BYTES)) {
+    return Response.json({ error: "payload too large" }, { status: 413 });
   }
   const { id } = await ctx.params;
   const notebook = await getNotebook(id);
