@@ -11,8 +11,7 @@ env -u DATABASE_URL npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). With `DATABASE_URL` unset, the app uses in-memory **PGlite** and applies `migrations/` automatically.
 
-**Session PIN (local default):** `2468`  
-Override with `SESSION_UNLOCK_PIN`. Optional `SESSION_SECRET` for cookie signing.
+**Session secrets (required):** set `SESSION_UNLOCK_PIN` and `SESSION_SECRET` in a gitignored `.env.local` for local PGlite/dev, and bind the same names as Cursor app secrets for publish. There are no in-code fallbacks.
 
 ## Sections
 

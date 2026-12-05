@@ -169,7 +169,7 @@ export function SessionGate({ unlocked }: { unlocked: boolean }) {
           </p>
         ) : null}
         <p className="mt-5 text-[11px] text-[var(--chalk-dim)]">
-          Local default PIN is in the README. Set SESSION_UNLOCK_PIN as an app secret for publish.
+          Set SESSION_UNLOCK_PIN and SESSION_SECRET as app secrets (or local .env.local).
         </p>
       </div>
     </div>
